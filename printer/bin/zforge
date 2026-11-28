@@ -117,7 +117,7 @@ hook_check() {
         fi
     fi
     ml="$ZF_LOG/klipper-mlock.log"
-    if [ "$(wc -c <"$ml" 2>/dev/null || echo 0)" -gt 65536 ]; then
+    if [ -f "$ml" ] && [ "$(wc -c <"$ml")" -gt 65536 ]; then
         tail -n 200 "$ml" >"$ml.new" && mv "$ml.new" "$ml"
     fi
 }
