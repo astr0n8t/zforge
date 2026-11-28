@@ -8,6 +8,8 @@ echo "$(date) uninstalling zforge" >>"$LOG"
 grep -q " /data " /proc/mounts || mount /dev/mmcblk0p7 /data
 [ -x /data/.zforge/bin/zforge ] && /data/.zforge/bin/zforge shutdown >>"$LOG" 2>&1
 rm -f /etc/init.d/S35zforge /etc/profile.d/zforge.sh
+S=/opt/Python-3.7.11/lib/python3.7/site-packages/sitecustomize.py
+grep -q "^# zforge: keep Klipper" "$S" 2>/dev/null && rm -f "$S"
 if grep -q " /data/.zforge/" /proc/mounts; then
     echo "mounts still active under /data/.zforge; hook removed, files kept. Reboot and run again." >>"$LOG"
 else

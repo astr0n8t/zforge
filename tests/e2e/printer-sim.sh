@@ -145,6 +145,24 @@ P /etc/init.d/S35zforge start
 check "firewall: local table moved to pref 100" sh -c "ip rule | grep -q '^100:.*lookup local'"
 check "firewall: no pref-0 local rule"          sh -c "! ip rule | grep -q '^0:.*lookup local'"
 check "firewall: 7125 blackholed on wlan0"      sh -c "ip rule | grep -q 'iif wlan0 .*dport 7125 blackhole'"
+if [ "$MODE" = stock ]; then   # the printer's own Python 3.7, as Klipper starts it
+    SITE=$R/opt/Python-3.7.11/lib/python3.7/site-packages/sitecustomize.py
+    check "Klipper mlock shim installed"        cmp "$SITE" "$ZFX/share/sitecustomize.py"
+    mkdir -p "$R/tmp/zfk/klippy"
+    printf 'import multiprocessing\ndef w(): pass\np = multiprocessing.Process(target=w); p.start(); p.join()\n' >"$R/tmp/zfk/klippy/klippy.py"
+    cp "$R/tmp/zfk/klippy/klippy.py" "$R/tmp/zfk/other.py"
+    py() { chroot "$R" /usr/bin/env -i PATH=/bin:/usr/bin LD_LIBRARY_PATH=/opt/openssl-1.0.2d/lib:/opt/libffi-3.4.4/lib:/opt/Python-3.7.11/lib /opt/Python-3.7.11/bin/python3.7 "$@"; }
+    ML=$ZFX/var/log/klipper-mlock.log; rm -f "$ML"
+    py /tmp/zfk/other.py
+    check "mlock: other Python programs untouched" [ ! -s "$ML" ]
+    py /tmp/zfk/klippy/klippy.py /opt/config/printer.cfg
+    check "mlock: Klipper locked"                grep -q "klippy: memory locked" "$ML"
+    check "mlock: its forked child locked"       grep -q "child: memory locked" "$ML"
+    rm -f "$ML"; echo "KLIPPER_MLOCK=off" >>"$ZFX/etc/zforge.conf"
+    py /tmp/zfk/klippy/klippy.py
+    check "mlock: KLIPPER_MLOCK=off -> nothing"  [ ! -s "$ML" ]
+    sed -i '/^KLIPPER_MLOCK=off$/d' "$ZFX/etc/zforge.conf"
+fi
 
 printf "  waiting for Moonraker HTTPS (qemu is slow)"
 i=0; while [ $i -lt 120 ]; do
@@ -505,6 +523,7 @@ check "uninstall: refuses without --yes"       sh -c "! chroot ${R:-/} /usr/bin/
 check "uninstall --yes"                         sh -c "chroot ${R:-/} /usr/bin/env -i PATH=/bin:/usr/bin:/sbin:/usr/sbin $( [ "$MODE" = host ] && echo "ZF_IP=$SHIM/ip" ) $ZFH/bin/zforge uninstall --yes >'$W/uninstall.out' 2>&1"
 check "uninstall: /data/.zforge gone"           [ ! -e "$ZFX" ]
 check "uninstall: hook and PATH file gone"      sh -c "[ ! -e '$R/etc/init.d/S35zforge' ] && [ ! -e '$R/etc/profile.d/zforge.sh' ]"
+[ "$MODE" = stock ] && check "uninstall: mlock shim gone" [ ! -e "$SITE" ]
 check "uninstall: keys and cert kept"           sh -c "ls $R/data/zforge-uninstalled-*/etc/ssh/authorized_keys $R/data/zforge-uninstalled-*/moonraker-certs/moonraker.cert >/dev/null"
 check "uninstall: firewall rules gone"          sh -c "! ip rule | grep -q -E '^(10|20|30|100|198|199|200|290):' && ip rule | grep -q '^0:.*lookup local'"
 check "uninstall: no zforge mounts left"        sh -c "! grep -q -E '/data/.zforge|/run/zforge' /proc/mounts"

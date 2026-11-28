@@ -101,11 +101,25 @@ cmd_shutdown() {
     zf_umount_chroot
 }
 
-# zforge's only files on the stock system: the boot hook and a PATH snippet.
+# zforge's only files on the stock system: the boot hook, a PATH snippet and
+# the stock Python's sitecustomize.py (keeps Klipper out of swap).
 # Reinstalled at every boot if missing or outdated (e.g. after an update).
 hook_check() {
     install_stock_file "$ZF_SHARE/S35zforge" "$ZF_HOOK" 755
     install_stock_file "$ZF_SHARE/zforge-profile.sh" "$ZF_PROFILE" 644
+    # sitecustomize.py checks KLIPPER_MLOCK and `zforge disable` itself, so it
+    # can stay installed; never replace one that isn't zforge's
+    if [ -d "$(dirname "$ZF_PYSITE")" ]; then
+        if [ ! -f "$ZF_PYSITE" ] || grep -q "^# zforge: keep Klipper" "$ZF_PYSITE"; then
+            install_stock_file "$ZF_SHARE/sitecustomize.py" "$ZF_PYSITE" 644
+        else
+            zf_log "not installing $ZF_PYSITE: a sitecustomize.py that isn't zforge's is there"
+        fi
+    fi
+    ml="$ZF_LOG/klipper-mlock.log"
+    if [ -f "$ml" ] && [ "$(wc -c <"$ml")" -gt 65536 ]; then
+        tail -n 200 "$ml" >"$ml.new" && mv "$ml.new" "$ml"
+    fi
 }
 
 install_stock_file() {  # SRC DEST MODE
@@ -139,6 +153,11 @@ cmd_status() {
     netstat -tln 2>/dev/null | awk 'NR>2 {print "  " $4}' | sort -u
     echo
     echo "memory:"; free 2>/dev/null | sed 's/^/  /'
+    for d in /proc/[0-9]*; do
+        grep -q "klippy/klippy.py" "$d/cmdline" 2>/dev/null || continue
+        echo "  klipper: $(awk '/^VmRSS|^VmLck|^VmSwap/ {printf "%s %s kB  ", $1, $2}' "$d/status")"
+        break
+    done
     echo
     fw_status | sed 's/^/  /'
 }

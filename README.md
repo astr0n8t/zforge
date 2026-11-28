@@ -10,8 +10,9 @@ It adds:
 - **A low-overhead camera stream:** the stock mjpg-streamer at `http://PRINTER:8080/?action=stream`.
 - **Self-updates:** `zforge update <file|URL>`.
 - **Prints from Orca show on the touchscreen,** just as if they had been started there.
+- **Klipper kept out of swap,** so a long idle can't make it stall and stop with "Timer too close" (for example in the vibration test).
 
-On the stock system it puts two small files, `/etc/init.d/S35zforge` and `/etc/profile.d/zforge.sh`. Everything else lives in `/data/.zforge`, and stock firmware updates leave all of it alone.
+On the stock system it puts three small files: `/etc/init.d/S35zforge`, `/etc/profile.d/zforge.sh`, and a `sitecustomize.py` for the stock Python that keeps Klipper in RAM. Everything else lives in `/data/.zforge`, and stock firmware updates leave all of it alone.
 
 ## Using it
 
@@ -24,7 +25,7 @@ Rescue USB sticks work without SSH: disable zforge, uninstall it, open the firew
 
 ## Status
 
-**0.5.0.** Phases 0–3 of [PLAN.md](PLAN.md) are done and in use on a printer:
+**0.5.1.** Phases 0–3 of [PLAN.md](PLAN.md) are done and in use on a printer:
 - Phase 0: discovery;
 - Phase 1: SSH and HTTPS Moonraker;
 - Phase 2: firewall and camera;

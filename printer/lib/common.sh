@@ -22,6 +22,8 @@ ZF_RUN=$ZF_SYSROOT/var/run/zforge
 ZF_CONF=$ZF_ETC/zforge.conf
 ZF_HOOK=$ZF_SYSROOT/etc/init.d/S35zforge
 ZF_PROFILE=$ZF_SYSROOT/etc/profile.d/zforge.sh
+# keeps Klipper out of swap (share/sitecustomize.py); the stock Python runs it at startup
+ZF_PYSITE=$ZF_SYSROOT/opt/Python-3.7.11/lib/python3.7/site-packages/sitecustomize.py
 ZF_DISABLED=$ZF/disabled
 
 MR_DATA_REL=$ZF_HOME/var/moonraker      # path inside the chroot
@@ -63,6 +65,8 @@ zf_defaults() {
     CAMERA_ALLOW=""
     # Moonraker prints start through the touchscreen app, so the screen shows them
     SCREEN_PRINT=on
+    # lock Klipper's memory in RAM, so swap can't stall it ("Timer too close")
+    KLIPPER_MLOCK=on
 }
 
 zf_load_config() {

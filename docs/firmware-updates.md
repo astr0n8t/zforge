@@ -1,6 +1,6 @@
 # Updating the stock firmware
 
-zforge leaves the stock firmware in charge, and updating it works in three ways. In all of them, zforge's two files on the stock system and everything in `/data/.zforge` survive the update (see [stock/update-package.md](stock/update-package.md)). The boot hook reinstalls the PATH snippet if it's ever missing.
+zforge leaves the stock firmware in charge, and updating it works in three ways. In all of them, everything in `/data/.zforge` survives the update, and so does zforge's boot hook (see [stock/update-package.md](stock/update-package.md)). At every boot, the hook reinstalls zforge's other stock files (the PATH snippet and Klipper's `sitecustomize.py`) if they're missing.
 
 ## 1. Over SSH: `zforge fw install` (recommended)
 

@@ -302,6 +302,7 @@ Not pursued, by the owner's choice: zforge runs the stock Klipper. zmod's two tu
 - **`zforge uninstall`:** removes the firewall rules live, re-enables IPv6, removes the files, and keeps config, keys and the certificate.
 - Docs: README, development guide.
 - **Prints show on the touchscreen:** the `zforge_screen` Moonraker component starts Moonraker's prints through the stock touchscreen app (`~M23 0:/user/<file>` on loopback port 8899, as zmod and FlashPrint do), so the screen shows and controls them. It falls back to Klipper's `SDCARD_PRINT_FILE` when the app isn't listening. `SCREEN_PRINT=off` turns it off. GPLv3 `LICENSE` added.
+- **0.5.1: Klipper kept out of swap.** On the printer, the touchscreen's vibration test stopped with "Timer too close". The cause was a 50 ms Klipper stall while it read its swapped-out memory back: 9 MB of Klipper was in swap, while zforge's Moonraker kept 31 MB resident. The test passed with swap off. The stock kernel has no zram, zswap or memory cgroups, so zforge locks Klipper itself. A `sitecustomize.py` in the stock Python 3.7 calls `mlockall(MCL_CURRENT|MCL_FUTURE|MCL_ONFAULT)` in klippy, and an at-fork hook does the same in its forked children (shaper calculation, accelerometer writer) when at least 24 MB is available. It's the third stock file. `KLIPPER_MLOCK=off` turns it off.
 
 ## Risks and open questions
 

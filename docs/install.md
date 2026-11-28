@@ -2,9 +2,10 @@
 
 zforge installs from a USB stick through the stock firmware's own updater, the same mechanism official updates use. Later upgrades can also go over SSH.
 
-**What it adds to the stock system:** two small files.
+**What it adds to the stock system:** three small files.
 - `/etc/init.d/S35zforge` is the boot hook.
 - `/etc/profile.d/zforge.sh` puts `zforge` on the PATH of login shells.
+- `/opt/Python-3.7.11/lib/python3.7/site-packages/sitecustomize.py` keeps Klipper's memory in RAM (see [Klipper and swap](#klipper-and-swap)). It does nothing in any other program, or while zforge is disabled.
 
 Everything else lives in `/data/.zforge`. Stock firmware updates leave all of it alone (see [stock/update-package.md](stock/update-package.md)), and the boot hook reinstalls the PATH snippet if it's ever missing.
 
@@ -87,6 +88,16 @@ Change any of this in `zforge.conf`, then run `zforge firewall apply` and `zforg
 
 The camera stream is at `http://PRINTER_IP:8080/?action=stream`. Keep the touchscreen's camera setting off.
 
+## Klipper and swap
+
+The printer has only 110 MB of RAM, so zforge adds a 128 MB swap file, as zmod did. Left alone, the kernel moves Klipper's idle memory into it. When Klipper needs that memory again, reading it back from the internal storage can pause Klipper for tens of milliseconds. A pause like that stops the mainboard with **"MCU 'mcu' shutdown: Timer too close"**. The touchscreen's vibration test is where this shows up, because it leaves almost no slack.
+
+So zforge locks Klipper's memory in RAM; the other programs use the swap instead.
+- **How:** a `sitecustomize.py` in the stock Python calls `mlockall` when Klipper starts. It locks only memory Klipper has actually used.
+- **The vibration test:** its frequency calculation and accelerometer writer run in forked copies of Klipper. They're locked too, unless less than 24 MB is available at the time.
+- **Check it:** `zforge status` shows Klipper's `VmLck` (locked) and `VmSwap` (should stay at 0). The log is `/data/.zforge/var/log/klipper-mlock.log`.
+- **Turn it off:** set `KLIPPER_MLOCK=off` in `zforge.conf` and reboot. `zforge disable` turns it off as well.
+
 ## Stock firmware updates
 
 See [firmware-updates.md](firmware-updates.md). In short: `zforge fw install <package.tgz|URL>` over SSH, or `zforge fw allow-ota` and then the touchscreen.
@@ -103,7 +114,7 @@ See [firmware-updates.md](firmware-updates.md). In short: `zforge fw install <pa
 ## Uninstalling
 
 Over SSH, run `zforge uninstall --yes`. It:
-- stops zforge and removes its firewall rules, its two stock files and `/data/.zforge`;
+- stops zforge and removes its firewall rules, its three stock files and `/data/.zforge`;
 - re-enables IPv6;
 - keeps your config, SSH keys, certificate and Moonraker database in `/data/zforge-uninstalled-<date>/`.
 
