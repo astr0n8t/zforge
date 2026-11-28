@@ -62,3 +62,10 @@ CAMERA_ALLOW=""
 # which shows them as if started on the screen. off: Klipper starts them
 # directly and the screen shows nothing. Applies at the next Moonraker start.
 SCREEN_PRINT=on
+
+# ---- Klipper ----
+# on: Klipper's memory stays in RAM. Swapped-out Klipper memory can stall it
+# for tens of milliseconds, and the mainboard then stops with "Timer too close"
+# (seen in the touchscreen's vibration test). Applies when Klipper next starts
+# (reboot).
+KLIPPER_MLOCK=on

@@ -46,6 +46,7 @@ EOF
     fw_remove_all || zf_log "uninstall: could not remove all firewall rules (they go away at reboot)"
     zf_umount_chroot              # fw_remove_all may have used the chroot's ip
     rm -f "$ZF_HOOK" "$ZF_PROFILE"
+    grep -q "^# zforge: keep Klipper" "$ZF_PYSITE" 2>/dev/null && rm -f "$ZF_PYSITE"
 
     if grep -q -E " ($ZF_HOME|$ZF_CROOT_REL)[ /]" "$ZF_SYSROOT/proc/mounts"; then
         zf_log "uninstall: zforge mounts are still active; hook removed, files kept. Reboot, then: rm -rf $ZF_HOME"
