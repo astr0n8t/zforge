@@ -232,6 +232,10 @@ echo "== Moonraker over TLS (from the LAN)"
 check "API key readable (zforge apikey show)"  [ -n "$KEY" ]
 check "HTTPS without key -> 401"               [ "$(code -k https://10.9.0.1:7130/server/info)" = 401 ]
 check "HTTPS with key -> 200"                  [ "$(code -k -H "X-Api-Key: $KEY" https://10.9.0.1:7130/server/info)" = 200 ]
+MRLOG=$ZFX/var/moonraker/logs/moonraker.log
+check "no internet fetches: news feeds off"     grep -q "Moonlight Disabled" "$MRLOG"
+check "no internet fetches: usb.ids placeholder" sh -c "[ -f '$ZFX/var/moonraker/misc/usb.ids' ] && ! grep -q 'Fetching latest usb.ids' '$MRLOG'"
+check "no failed-request tracebacks in the log" sh -c "! grep -q -E 'Exception in callback|gaierror|Failed to update subscription' '$MRLOG'"
 check "served cert is the imported one"        [ "$(code --cacert "$W/pc/zmod.cert" -H "X-Api-Key: $KEY" https://10.9.0.1:7130/server/info)" = 200 ]
 check "cert verifies for the IP (no -k)"       [ "$(code --cacert "$CERT" -H "X-Api-Key: $KEY" https://10.9.0.1:7130/server/info)" = 200 ]
 check "CORS off: no ACAO header"               sh -c "! $LAN curl -sk -D - -o /dev/null -H 'Origin: http://evil.example' -H 'X-Api-Key: $KEY' https://10.9.0.1:7130/server/info | grep -qi access-control-allow-origin"

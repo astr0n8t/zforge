@@ -84,6 +84,10 @@ From 0.2.0 the firewall defaults to the **`lan` profile**:
 - The stock firmware gets no internet: no cloud, no touchscreen update checks.
 - The Flashforge LAN API (FlashPrint, Orca's native Flashforge connection) is off.
 
+Moonraker's two internet downloads are off by default, because the firewall blocks them and each failed attempt would log a traceback:
+- **The news feeds** (`[announcements]`) are off. Turn them back on with `enable_moonlight: True` in `moonraker.user.conf`.
+- **The `usb.ids` file** isn't downloaded. zforge gives Moonraker an empty one, so USB devices show numeric IDs instead of names. In the `open` profile zforge doesn't create it; delete `/data/.zforge/var/moonraker/misc/usb.ids` there to have Moonraker download the real file.
+
 Change any of this in `zforge.conf`, then run `zforge firewall apply` and `zforge firewall confirm`. The details and the lockout rescue are in [firewall.md](firewall.md).
 
 The camera stream is at `http://PRINTER_IP:8080/?action=stream`. Keep the touchscreen's camera setting off.

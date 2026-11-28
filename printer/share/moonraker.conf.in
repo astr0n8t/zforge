@@ -15,6 +15,11 @@ enable_object_processing: False
 
 [history]
 
+[announcements]
+# Moonraker's news feeds come from GitHub; zforge's firewall blocks the
+# internet in the lan and strict profiles. Turn on in your user file if wanted.
+enable_moonlight: False
+
 @SCREEN_PRINT@
 
 [include @USER_CONF@]
