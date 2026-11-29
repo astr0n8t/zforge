@@ -9,7 +9,11 @@
 # User overrides: /data/.zforge/etc/moonraker.user.conf (included last).
 
 mr_prepare() {
-    for d in config certs database logs comms; do mkdir -p "$MR_DATA/$d"; done
+    for d in config certs database logs comms misc; do mkdir -p "$MR_DATA/$d"; done
+    # Moonraker downloads usb.ids (USB device names) at startup unless the file
+    # exists. The firewall blocks that except in the open profile, so give it
+    # an empty one there: no failed request and traceback at every start.
+    [ "$FIREWALL_PROFILE" = open ] || [ -e "$MR_DATA/misc/usb.ids" ] || : >"$MR_DATA/misc/usb.ids"
     chmod 700 "$MR_DATA/certs" "$MR_DATA/database"
     # gcodes (-> /data) and config/stock (-> /opt/config) are bind mounts made
     # by zf_mount_chroot, inside the chroot only (see common.sh)

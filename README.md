@@ -25,7 +25,7 @@ Rescue USB sticks work without SSH: disable zforge, uninstall it, open the firew
 
 ## Status
 
-**0.5.1.** Phases 0–3 of [PLAN.md](PLAN.md) are done and in use on a printer:
+**0.5.2.** Phases 0–3 of [PLAN.md](PLAN.md) are done and in use on a printer:
 - Phase 0: discovery;
 - Phase 1: SSH and HTTPS Moonraker;
 - Phase 2: firewall and camera;
