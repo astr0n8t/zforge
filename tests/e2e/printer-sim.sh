@@ -247,6 +247,15 @@ echo "== OrcaSlicer path (OctoPrint API)"
 check "GET /api/version with key"              [ "$(code -k -H "X-Api-Key: $KEY" https://10.9.0.1:7130/api/version)" = 200 ]
 echo "G28" >"$W/pc/orca.gcode"
 check "upload via /api/files/local"            sh -c "$LAN curl -sk -f --max-time 60 -H 'X-Api-Key: $KEY' -F file=@$W/pc/orca.gcode https://10.9.0.1:7130/api/files/local >/dev/null && [ -f $R/data/orca.gcode ]"
+mrpid=$(grep -l "moonraker/moonraker.py" /proc/[0-9]*/cmdline 2>/dev/null | head -n 1 | cut -d/ -f3)
+check "Moonraker's TMPDIR is on /data"          sh -c "tr '\\0' '\\n' </proc/$mrpid/environ | grep -qx 'TMPDIR=/data/.zforge/var/moonraker/tmp'"
+check "upload staged on /data, nothing left"    sh -c "[ -d '$ZFX/var/moonraker/tmp' ] && ! ls '$ZFX/var/moonraker/tmp' '$R/tmp' 2>/dev/null | grep -q 'moonraker.upload'"
+# the printer's /tmp is a 50 MB tmpfs: an upload bigger than /tmp must still work
+CTMP=$R/run/zforge/root/tmp
+mount -t tmpfs -o size=1m small-tmp "$CTMP"
+head -c 3000000 /dev/zero | tr '\0' ';' >"$W/pc/big.gcode"
+check "upload bigger than /tmp works"           sh -c "$LAN curl -sk -f --max-time 120 -H 'X-Api-Key: $KEY' -F file=@$W/pc/big.gcode https://10.9.0.1:7130/api/files/local >/dev/null && cmp -s '$W/pc/big.gcode' '$R/data/big.gcode'"
+umount "$CTMP"; rm -f "$R/data/big.gcode"
 check "file list shows uploads, hides .zforge" sh -c "$LAN curl -sk -H 'X-Api-Key: $KEY' https://10.9.0.1:7130/server/files/list | grep -q orca.gcode && ! $LAN curl -sk -H 'X-Api-Key: $KEY' https://10.9.0.1:7130/server/files/list | grep -q '.zforge'"
 
 echo "== prints start through the touchscreen app"

@@ -90,8 +90,14 @@ svc_exec() {
             exec chroot "$ZF_CROOT" /bin/busybox ntpd -n "$@"
             ;;
         moonraker)
+            # Moonraker's temp files, uploads in progress above all, go to
+            # TMPDIR: on /data, not the printer's 50 MB /tmp tmpfs. Anything
+            # left there is from a run that ended mid-upload.
+            rm -rf "${MR_DATA:?}/tmp"
+            mkdir -p "$MR_DATA/tmp" && chmod 700 "$MR_DATA/tmp"
             exec chroot "$ZF_CROOT" /usr/bin/env -i \
                 PATH=/opt/moonraker-env/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C.UTF-8 \
+                TMPDIR="$MR_DATA_REL/tmp" \
                 nice -n 10 /opt/moonraker-env/bin/python /opt/moonraker/moonraker/moonraker.py \
                 -d "$MR_DATA_REL" -c "$MR_DATA_REL/config/moonraker.conf" -l "$MR_DATA_REL/logs/moonraker.log"
             ;;

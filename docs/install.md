@@ -75,6 +75,8 @@ zforge tls show        # certificate details and its SHA-256 fingerprint
 
 This uses the app's local port on the printer itself, so it works with `STOCK_LAN_API=off`.
 
+**Large files upload fine.** Moonraker stages each upload in a temporary file before moving it into place. zforge points that at `/data/.zforge/var/moonraker/tmp` instead of the printer's `/tmp`, which is only 50 MB. Anything left there by an interrupted upload is cleared when Moonraker next starts.
+
 Plain HTTP on port 7125 exists only on the printer itself; the firewall blocks it from the network. Requests without the API key get `401`.
 
 ## Firewall and camera
