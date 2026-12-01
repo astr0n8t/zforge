@@ -247,8 +247,14 @@ echo "== OrcaSlicer path (OctoPrint API)"
 check "GET /api/version with key"              [ "$(code -k -H "X-Api-Key: $KEY" https://10.9.0.1:7130/api/version)" = 200 ]
 echo "G28" >"$W/pc/orca.gcode"
 check "upload via /api/files/local"            sh -c "$LAN curl -sk -f --max-time 60 -H 'X-Api-Key: $KEY' -F file=@$W/pc/orca.gcode https://10.9.0.1:7130/api/files/local >/dev/null && [ -f $R/data/orca.gcode ]"
-mrpid=$(grep -l "moonraker/moonraker.py" /proc/[0-9]*/cmdline 2>/dev/null | head -n 1 | cut -d/ -f3)
-check "Moonraker's TMPDIR is on /data"          sh -c "tr '\\0' '\\n' </proc/$mrpid/environ | grep -qx 'TMPDIR=/data/.zforge/var/moonraker/tmp'"
+mr_tmpdir_ok() {   # any running moonraker.py with TMPDIR on /data
+    for c in /proc/[0-9]*/cmdline; do
+        grep -q "moonraker/moonraker[.]py" "$c" 2>/dev/null || continue
+        tr '\0' '\n' <"${c%/cmdline}/environ" 2>/dev/null | grep -qx 'TMPDIR=/data/.zforge/var/moonraker/tmp' && return 0
+    done
+    return 1
+}
+check "Moonraker's TMPDIR is on /data"          mr_tmpdir_ok
 check "upload staged on /data, nothing left"    sh -c "[ -d '$ZFX/var/moonraker/tmp' ] && ! ls '$ZFX/var/moonraker/tmp' '$R/tmp' 2>/dev/null | grep -q 'moonraker.upload'"
 # the printer's /tmp is a 50 MB tmpfs: an upload bigger than /tmp must still work
 CTMP=$R/run/zforge/root/tmp
